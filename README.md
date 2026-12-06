@@ -1,0 +1,37 @@
+# MuJoCo 双连杆机械臂直线跟踪实验
+
+让两台关节电机在 2 秒内把夹爪水平向右移动 10 cm。两种规划方式使用相同的起点、终点和 PD 力矩控制器：一种在末端空间沿直线规划并逐点求逆运动学，另一种在关节空间分别插值肩角和肘角。
+
+![两种插值方式下的实际夹爪路径与跟踪误差](tracking.png)
+
+## 在 Mac 上运行
+
+实验环境为 Apple Silicon、Python 3.12 和 MuJoCo 4.1.0。在终端执行：
+
+```bash
+git clone https://github.com/yangycdat-66/mujoco-line-lab.git
+cd mujoco-line-lab
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+先核对三个姿态的正运动学，再运行两组仿真并导出时间对齐的 CSV。
+
+```bash
+python arm_lab.py --fk
+python arm_lab.py --mode line --csv line.csv
+python arm_lab.py --mode joint --csv joint.csv
+```
+
+在 macOS 上使用 `mjpython` 打开动画。青线标出目标线段，红点表示夹爪中心。
+
+```bash
+mjpython arm_lab.py --mode line --viewer
+```
+
+## 如何判断夹爪是否走直了
+
+在 `line.csv` 和 `joint.csv` 中找到 `time_s` 约为 1.0 的那一行。此时直线任务要求末端位于 `(x, z) = (0.35, 0.20) m`。比较 `actual_x_m` 和 `actual_z_m`，再看整次实验中 `segment_distance_m` 的最大值。在参考运行里，末端直线规划的最大线段偏差为 **0.022 mm**，关节插值为 **6.80 mm**。
+
+在 Mac 的项目目录中运行 `open 实验手册.html`，可以边读中文分步教程边运行命令。[实验手册](./实验手册.html) · [机械臂模型](./arm.xml) · [控制程序](./arm_lab.py)

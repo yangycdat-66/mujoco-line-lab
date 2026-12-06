@@ -1,0 +1,37 @@
+<mujoco model="vertical_two_link_motor_lab">
+  <compiler angle="degree"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+  <statistic center="0.18 0 0.11" extent="0.48"/>
+  <visual><global azimuth="90" elevation="0"/></visual>
+  <default>
+    <joint type="hinge" axis="0 -1 0" damping="0.02" armature="0.001"/>
+    <geom contype="0" conaffinity="0"/>
+    <motor gear="1" ctrllimited="true" ctrlrange="-3 3"/>
+  </default>
+  <worldbody>
+    <light pos="0 -1 1" dir="0 1 -1"/>
+    <!-- 青色细线是世界坐标中的参考线。site 只有标记作用，无质量、无接触。 -->
+    <site name="line_AB" type="capsule" fromto="0.30 0.012 0.20 0.40 0.012 0.20"
+          size="0.002" rgba="0.25 0.9 0.85 1"/>
+    <geom name="base" type="sphere" size="0.023" rgba="0.25 0.3 0.33 1"/>
+    <body name="upper_arm">
+      <joint name="shoulder" range="-135 135"/>
+      <geom type="box" pos="0.15 0 0" size="0.15 0.013 0.013" mass="0.18"
+            rgba="0.93 0.64 0.26 1"/>
+      <body name="forearm" pos="0.30 0 0">
+        <joint name="elbow" range="-150 150"/>
+        <geom type="box" pos="0.09 0 0" size="0.09 0.012 0.012" mass="0.11"
+              rgba="0.48 0.72 0.36 1"/>
+        <!-- 固定在前臂上的双指；TCP 位于两指尖之间，距肘轴 0.20 m。 -->
+        <geom name="palm" type="box" pos="0.18 0 0" size="0.004 0.008 0.014" mass="0.008"/>
+        <geom name="finger_1" type="box" pos="0.19 0 0.012" size="0.01 0.006 0.002" mass="0.002"/>
+        <geom name="finger_2" type="box" pos="0.19 0 -0.012" size="0.01 0.006 0.002" mass="0.002"/>
+        <site name="tcp" pos="0.20 0 0" size="0.004" rgba="1 0.30 0.25 1"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="shoulder_motor" joint="shoulder"/>
+    <motor name="elbow_motor" joint="elbow"/>
+  </actuator>
+</mujoco>
