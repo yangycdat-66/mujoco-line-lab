@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="470" viewBox="0 0 380 331" role="img" aria-labelledby="title desc">
+  <title id="title">平面双连杆的逆运动学几何图</title>
+  <desc id="desc">取肩角 30 度、肘角 60 度的示例。肩角 q₁ 从正 x 轴量到上臂，肘角 q₂ 从上臂延长线量到前臂。肩到 TCP 的虚线长度为 r，其方位角 φ 等于 q₁ 加上上臂与这条虚线之间的夹角 β。</desc>
+  <defs>
+    <marker id="axis-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#56655e"/></marker>
+    <marker id="arc-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#984319"/></marker>
+    <style>
+      text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#20342b;font-size:16px}
+      .axis{stroke:#56655e;stroke-width:1.3;fill:none;marker-end:url(#axis-tip)}
+      .guide{stroke:#65796e;stroke-width:1.7;fill:none;stroke-dasharray:5 4}
+      .arm{stroke:#226449;stroke-width:6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .hinge{fill:#fffefa;stroke:#226449;stroke-width:2.6}
+      .angle{stroke:#984319;stroke-width:1.8;fill:none;marker-end:url(#arc-tip)}
+      .math{font-family:"STIX Two Text","Times New Roman",serif;font-style:italic;font-size:20px}
+      .accent{fill:#984319}
+      .small{font-size:14px}
+    </style>
+  </defs>
+  <rect width="380" height="331" fill="#fffefa"/>
+  <path class="axis" d="M44 261V29"/>
+  <path class="axis" d="M44 261H327"/>
+  <text x="30" y="25" class="math">z</text>
+  <text x="333" y="267" class="math">x</text>
+  <!-- Drawing scale: 5.8 viewBox units per cm on both axes. -->
+  <path class="guide" d="M44 261 194.688 58"/>
+  <path class="guide" d="M194.688 174 268.3 131.5"/>
+  <path class="arm" d="M44 261 194.688 174V58"/>
+  <path class="angle" d="M90 261A46 46 0 0 0 83.837 238"/>
+  <path class="angle" d="M104.622 226A70 70 0 0 0 85.723 204.791"/>
+  <path class="angle" d="M228.463 154.5A39 39 0 0 0 194.688 135"/>
+  <circle class="hinge" cx="44" cy="261" r="6.5"/>
+  <circle class="hinge" cx="194.688" cy="174" r="6"/>
+  <circle cx="194.688" cy="58" r="5" fill="#20342b"/>
+  <text x="32" y="284">肩 O</text>
+  <text x="206" y="189">肘</text>
+  <text x="206" y="61">TCP (x, z)</text>
+  <text x="263" y="124" class="small">上臂延长线</text>
+  <text x="130" y="231" class="small" transform="rotate(-30 130 231)">上臂 L₁</text>
+  <text x="207" y="97" class="small">前臂 L₂</text>
+  <text x="100" y="157" class="small" transform="rotate(-53.4 100 157)">肩到 TCP 的距离 r</text>
+  <text x="96" y="253" class="math accent">q₁</text>
+  <text x="103" y="205" class="math accent">β</text>
+  <text x="224" y="140" class="math accent">q₂</text>
+  <text x="24" y="318">虚线的方位角 φ = atan2(z, x) = q₁ + β</text>
+</svg>

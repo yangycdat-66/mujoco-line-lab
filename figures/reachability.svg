@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="509" viewBox="0 0 380 358" role="img" aria-labelledby="title desc">
+  <title id="title">两种起点沿水平方向各走十厘米的可达性比较</title>
+  <desc id="desc">肩位于原点。主实验 A (30,20) 到 B (40,20) 均在五十厘米外边界内。独立示例从肩角三十度、肘角六十度对应的 C (25.98,35) 移向 D (35.98,35)，单位为厘米。D 距肩五十点一九六厘米，比最大臂展多约一点九六毫米。图上水平、竖直等比例。</desc>
+  <defs>
+    <marker id="axis-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#56655e"/></marker>
+    <marker id="green-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#216447"/></marker>
+    <marker id="brown-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#984319"/></marker>
+    <style>
+      text{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#20342b;font-size:15px}
+      .axis{stroke:#56655e;stroke-width:1.3;fill:none;marker-end:url(#axis-tip)}
+      .grid{stroke:#cfdbd1;stroke-width:1;fill:none}
+      .radius{stroke:#52675a;stroke-width:2;fill:none}
+      .guide{stroke:#9c6949;stroke-width:1.5;stroke-dasharray:4 4;fill:none}
+      .tag{font-weight:650;font-size:16px}
+      .main{fill:#216447}
+      .other{fill:#984319}
+      .small{font-size:14px}
+    </style>
+  </defs>
+  <rect width="380" height="358" fill="#fffefa"/>
+  <!-- Origin (40,269); x and z use the same 4.6 units per cm. -->
+  <path class="grid" d="M40 108H257M40 177H268"/>
+  <path class="axis" d="M40 269V21"/>
+  <path class="axis" d="M40 269H312"/>
+  <text x="50" y="22">z (cm)</text>
+  <text x="310" y="288">x (cm)</text>
+  <g class="small" text-anchor="end">
+    <text x="31" y="44">50</text><text x="31" y="113">35</text><text x="31" y="182">20</text>
+  </g>
+  <g stroke="#56655e" stroke-width="1.2">
+    <path d="M36 39h4M36 108h4M36 177h4M132 269v5M224 269v5M270 269v5"/>
+  </g>
+  <g class="small" text-anchor="middle">
+    <text x="132" y="290">20</text><text x="224" y="290">40</text><text x="270" y="290">50</text>
+  </g>
+  <path class="radius" d="M40 39A230 230 0 0 1 270 269"/>
+  <text x="147" y="42" class="small">最大臂展 50 cm</text>
+  <path class="radius" stroke-width="1" d="m145 46-11 13"/>
+  <path class="guide" d="M40 269 205.512 108"/>
+  <circle cx="40" cy="269" r="4" fill="#20342b"/>
+  <text x="22" y="289" class="small">肩 O</text>
+  <!-- Solid segment A→B, dotted sightline O→D, independent segment C→D. -->
+  <path d="M178 177H221" fill="none" stroke="#216447" stroke-width="3" marker-end="url(#green-tip)"/>
+  <circle cx="178" cy="177" r="3.7" fill="#216447"/>
+  <circle cx="224" cy="177" r="3.7" fill="#fffefa" stroke="#216447" stroke-width="1.7"/>
+  <text x="165" y="199" class="tag main">A</text>
+  <text x="222" y="199" class="tag main">B</text>
+  <text x="183" y="165" class="small main">10 cm</text>
+  <path d="M159.512 108H202.5" fill="none" stroke="#984319" stroke-width="3" marker-end="url(#brown-tip)"/>
+  <circle cx="159.512" cy="108" r="3.7" fill="#984319"/>
+  <path d="m201.8 104.3 7.4 7.4m0-7.4-7.4 7.4" fill="none" stroke="#984319" stroke-width="2"/>
+  <text x="146" y="102" class="tag other">C</text>
+  <text x="216" y="104" class="tag other">D</text>
+  <text x="168" y="128" class="small other" text-anchor="end">10 cm</text>
+  <text x="21" y="317" class="main">A → B　主实验。终点距肩 44.72 cm。</text>
+  <text x="21" y="343" class="other">C → D　距肩 50.196 cm，超出约 1.96 mm。</text>
+</svg>
