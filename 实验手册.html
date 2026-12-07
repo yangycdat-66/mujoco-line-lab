@@ -8,6 +8,7 @@ h3{font-size:clamp(17px,2.2vw,21px);line-height:1.45;margin:1.55em 0 .35em}
 .question{border-left:3px solid var(--green);padding:8px 14px;background:#f0f5ec}
 summary{font-weight:650;color:var(--green);cursor:pointer}details{margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:5px}
 #s4 figure img{max-width:540px;margin:auto}#s4 figcaption{max-width:540px;margin:6px auto}
+#s4 .response-figure img,#s4 .response-figure figcaption{max-width:100%}
 #s5 th:first-child{width:24%;min-width:6em}
 section a{overflow-wrap:anywhere}section .checkpoint{margin-top:1.2em}
 </style></head><body><header><div class="wrap mast"><strong>机器人系统学习</strong><span>MuJoCo 4.1.0 · Apple Silicon</span></div></header><main class="wrap"><div class="hero"><div class="eyebrow">双连杆机械臂实验手册</div><h1>让夹爪在 2 秒内<br>水平移动 10 cm</h1><p>在这次实验里，你给肩、肘两台模拟电机施加力矩，让夹爪两指之间的工具中心点（TCP）用 2 秒水平向右移动 10 cm。全程要回答两个问题。第一，把一条夹爪直线交给两台关节电机，每 2 ms 该给它们什么指令？第二，如果电机都跟得上，只规定两端的关节角，夹爪中途也会走直吗？第 1～3 节校验模型和电机，第 4 节算指令，第 5 节做对照，第 6 节用数据判断。</p><div class="files"><a class="go" href="#s1">开始实验 →</a><a href="arm.xml" download>机械臂模型 XML ↓</a><a href="arm_lab.py" download>控制程序 Python ↓</a></div></div><div class="layout"><aside><h2>实验步骤</h2><nav><a href="#s1"><span>01</span>确认 Python 能载入机械臂模型</a><a href="#s2"><span>02</span>用关节角预测夹爪位置</a><a href="#s3"><span>03</span>只给肘电机力矩，观察谁在动</a><a href="#s4"><span>04</span>把 TCP 直线轨迹变成关节电机的目标</a><a href="#s5"><span>05</span>只改变插值空间，夹爪还走直吗？</a><a href="#s6"><span>06</span>用数据分清路径偏差和跟踪误差</a><a href="#s7"><span>07</span>沿信号链定位问题</a></nav></aside><article><section id="s1"><div class="step-index">步骤 1 / 7</div><h2>确认 Python 能载入机械臂模型</h2><p class="question"><strong>探究问题</strong>　当前终端用的是哪个 Python？它能否读懂模型，找到两只关节电机和要跟踪的 TCP？这一步把安装问题和后面的控制问题分开。</p>
@@ -87,6 +88,20 @@ ds/dt = 30u²(1 − u)² / T
 目标位置 p = (0.30 + 0.10s, 0.20) m
 目标速度 v = (0.10 × ds/dt, 0) m/s</code></pre>
 <p>起点和终点各指定进度、速度、加速度，让启动和停下都衔接静止状态。五次多项式的六个系数恰好满足这六个条件。<strong>第 1 秒</strong>，进度为 0.5，TCP 应经过 (0.35, 0.20) m，以 9.375 cm/s 水平向右运动。</p>
+<details open id="quintic-derivation"><summary>亲手推一遍：10、−15、6 从哪里来？</summary>
+<p><var>u</var> 是时间进度，<var>s</var> 是路径进度，两者都从 0 到 1。这里的撇号表示对 <var>u</var> 求导。要让运动和两端的静止段平滑衔接，写下六个条件。</p>
+<div class="tablewrap"><table><thead><tr><th>约束</th><th>起点 u = 0</th><th>终点 u = 1</th></tr></thead><tbody>
+<tr><td>进度</td><td>s(0) = 0</td><td>s(1) = 1</td></tr>
+<tr><td>速度为零</td><td>s′(0) = 0</td><td>s′(1) = 0</td></tr>
+<tr><td>加速度为零</td><td>s″(0) = 0</td><td>s″(1) = 0</td></tr>
+</tbody></table></div>
+<p><strong>先求速度曲线。</strong> s′ 在起点的值和斜率都为零，所以它含有因子 u²。同理，终点给出因子 (1 − u)²。因此能产生非零位移的最低次速度多项式是四次。把它积分得到进度，多项式次数就是五次。</p>
+<pre><code class="language-text">s′(u) = k u²(1 − u)²
+      = k (u² − 2u³ + u⁴)
+s(u)  = C + k (u³/3 − u⁴/2 + u⁵/5)</code></pre>
+<p><strong>再用两个位置定系数。</strong> 起点给出 C = 0。终点括号内是 1/3 − 1/2 + 1/5 = 1/30，因此 k = 30。把 30 分别乘进去，就得到 10u³ − 15u⁴ + 6u⁵。</p>
+<p><strong>如果改用中点条件呢？</strong> 保留四个导数条件，用 s(0.5) = 0.5 代替 s(0) = 0。积分式中的括号在中点为 1/60，终点为 1/30，所以 C + k/60 = 0.5、C + k/30 = 1。两式相减仍给出 k = 30，再代回得 C = 0。限定最高五次时，这套条件也唯一确定同一条曲线。</p>
+<p>这组归一化系数适用于同样的两端零速度、零加速度要求。换一段距离或时长仍能复用。实际位置是 A + (B − A)s，实际速度是 (B − A)s′/T。同样的 10 cm 若从 2 秒改成 4 秒，中点速度就减半。若希望穿过终点时保留速度，须按新边界条件重求系数。<a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/9-1-and-9-2-point-to-point-trajectories-part-2-of-2/">教材中的时间缩放</a></p></details>
 <h3>② 把 TCP 目标换成肩、肘的目标角</h3>
 <p>调用 <code>ik(p)</code> 就能自动得到两个关节角。这个函数是实验代码写的<strong>解析逆运动学</strong>。想知道它怎么算，先把肩 O、肘和 TCP 连成三角形。两根杆长分别是 0.30 m 和 0.20 m，第三边 <var>r</var> 是肩到 TCP 的直线距离。三边一确定，就能算出肘要弯多少。</p>
 <figure><img src="figures/ik-geometry.svg" alt="肩、肘和 TCP 构成三角形。肩角从水平轴量起，肘角从上臂的延长线量起。"><figcaption>图中用肩 30°、肘 60° 示意角度的定义。肘角 q₂ 从上臂延长线量起，手臂伸直时 q₂ = 0°。虚线从肩指向 TCP，它与上臂之间的角是 β。</figcaption></figure>
@@ -99,14 +114,49 @@ q₁ = atan2(z, x) − atan2(L₂ sin(q₂), L₁ + L₂ cos(q₂))</code></pre>
 <p>雅可比矩阵 J 描述在当前给定姿态下，各关节转动会让 TCP 朝哪个方向运动。沿着刚算出的<strong>目标姿态</strong>，关节角速度和 TCP 速度满足 <strong>J(q目标) × 关节目标角速度 = TCP 目标速度</strong>。这里有两个方向 (x, z)、两个关节，本段路径上 J 可逆，脚本用 <code>np.linalg.solve</code> 解这两个方程。</p>
 <p><strong>第 1 秒</strong>，肩应以 +0.0813 rad/s 转动，肘应以 −0.5681 rad/s 转动。各自转动都会改变 TCP 高度，但两个关节配合，竖直速度抵消，留下 0.09375 m/s 的水平速度。</p>
 <details open><summary>用 MuJoCo 能自动算哪些量？</summary>
-<p>给定关节角，<code>mj_forward</code> 会更新 TCP 的世界坐标。<code>mj_jacSite</code> 可以直接计算 TCP 的雅可比，本例可取平移部分的 x、z 两行来替代手写的 <code>jacobian</code>。要从给定 TCP 位置反求关节角，MuJoCo 核心没有通用的一步位置 IK 接口。工程中也可以调用现成的数值 IK 求解器，用当前位置误差和雅可比逐次更新关节角。<code>mj_inverse</code> 做的是逆动力学，给定状态和加速度求所需广义力。</p>
-<p><a href="https://mujoco.readthedocs.io/en/stable/programming/simulation.html#coordinate-frames-and-transformations">MuJoCo 手册 · 正运动学与逆运动学</a> · <a href="https://mujoco.readthedocs.io/en/stable/APIreference/APIfunctions.html#mj-jacsite">mj_jacSite</a> · <a href="https://mujoco.readthedocs.io/en/stable/APIreference/APIfunctions.html#mj-inverse">mj_inverse</a> · <a href="https://github.com/google-deepmind/dm_control/blob/main/dm_control/utils/inverse_kinematics.py">数值 IK 实例</a></p></details>
+<p><strong>可以直接调库求 IK。</strong> 本例的 <code>ik(p)</code> 自己实现了双连杆解析解，方便把三角形和代码对上。使用现成的求解器时，你提供机械臂模型、TCP 标记、目标世界坐标以及一组起始角度，就能得到一组候选关节角。初猜影响数值解会落在哪个分支。跟踪连续轨迹时，可以用上一时刻的解作为下一次初猜，并检查求解是否收敛、关节角是否在限位内。</p>
+<p>MuJoCo 核心提供 FK 和雅可比。给定关节角，<code>mj_forward</code> 会更新 TCP 世界坐标。<code>mj_jacSite</code> 可以计算 TCP 的雅可比，本例取平移部分的 x、z 两行。通用的位置 IK 可以交给上层库，例如 DeepMind 的 <code>dm_control</code>。名称容易混淆的 <code>mj_inverse</code> 求逆动力学，它的输出是所需广义力。</p>
+<details><summary>动手调库验证第 1 秒的 IK</summary>
+<p>在含 <code>arm.xml</code> 的实验目录运行。先为可选的 <code>dm_control</code> 建立独立环境，接下来的命令直接使用它的 Python。主实验继续使用原来的 <code>.venv</code>。</p>
+<pre><code class="language-bash">python3.12 -m venv ~/.venvs/mujoco-line-ik
+~/.venvs/mujoco-line-ik/bin/python -m pip install "dm-control==1.0.53" "mujoco==4.1.0"</code></pre>
+<p>两指尖之间的标记在模型中名为 <code>tcp</code>。目标用世界坐标 (x, y, z)，单位米。只给位置约束，让两关节决定夹爪朝向。把 A 点的肩 0°、肘 90° 作为初猜，从这一支去找第 1 秒的解。</p>
+<pre><code class="language-bash">MUJOCO_GL=disable ~/.venvs/mujoco-line-ik/bin/python - &lt;&lt;'PY'
+import numpy as np
+from dm_control import mujoco
+from dm_control.utils.inverse_kinematics import qpos_from_site_pose
+
+physics = mujoco.Physics.from_xml_path("arm.xml")
+physics.data.qpos[:] = np.deg2rad([0, 90])
+target = np.array([0.35, 0.0, 0.20])
+result = qpos_from_site_pose(
+    physics, "tcp", target_pos=target, joint_names=["shoulder", "elbow"], tol=1e-8
+)
+if not result.success:
+    raise RuntimeError(f"IK 未收敛，位置误差 {result.err_norm:.3g} m")
+print("肩、肘 (°)", np.rad2deg(result.qpos).round(3))
+
+physics.data.qpos[:] = result.qpos
+physics.forward()
+measured = physics.named.data.site_xpos["tcp"]
+print("FK 回算的 TCP (m)", measured.round(6))
+np.testing.assert_allclose(measured, target, rtol=0, atol=1e-8)
+PY</code></pre>
+<p>预期肩、肘约为 <strong>(1.216°, 74.286°)</strong>，FK 回算得到 <strong>(0.35, 0, 0.20) m</strong>。这里把求出的角度写入状态，只用来验算几何。真正驱动机械臂时，控制器会把它们当作目标角来跟踪。</p></details>
+<p><a href="https://mujoco.readthedocs.io/en/stable/programming/simulation.html#coordinate-frames-and-transformations">MuJoCo 手册 · 正运动学与逆运动学</a> · <a href="https://mujoco.readthedocs.io/en/stable/APIreference/APIfunctions.html#mj-jacsite">mj_jacSite</a> · <a href="https://mujoco.readthedocs.io/en/stable/APIreference/APIfunctions.html#mj-inverse">mj_inverse</a> · <a href="https://github.com/google-deepmind/dm_control/blob/main/dm_control/utils/inverse_kinematics.py">DeepMind 数值 IK 接口</a></p></details>
 <h3>④ 用关节反馈决定这一拍的电机力矩</h3>
 <p><code>reference</code> 把前两步算出的目标角 <code>q_ref</code> 和目标角速度 <code>dq_ref</code> 交给 <code>simulate</code>。每隔 2 ms，它读取仿真实际关节角 <code>data.qpos</code> 和角速度 <code>data.qvel</code>，分别对肩、肘计算力矩。与轮控的速度环相比，这里还用角度误差来纠正关节的位置。</p>
 <pre><code class="language-text">力矩 = Kp × (目标角 − 实际角)
      + Kd × (目标角速度 − 实际角速度)
      + 当前姿态的重力补偿</code></pre>
 <p>脚本在同一实际姿态的零速度副本上求重力项，把各电机的力矩限制到 ±3 N·m 后写入 <code>data.ctrl</code>。<code>mj_step</code> 推进一个仿真步，得到下次反馈。<strong>闭环用的是关节测量值</strong>，实际 TCP 的位置另行记录，用来检验夹爪有没有按要求走。</p>
+<details open id="pd-gains"><summary>给这两台电机选多大的 Kp 和 Kd？</summary>
+<p><strong>Kp 看角度差，Kd 看角速度差。</strong> 主实验的肩、肘 Kp 分别为 32、20 N·m/rad，Kd 分别为 1.4、0.7 N·m·s/rad。肩落后目标 0.01 rad、速度恰好跟上时，比例项多给 0.32 N·m。如果肩正快速逼近一个静止目标，速度反馈会施加反向力矩帮助制动。</p>
+<p><strong>先估一个起点，再做实验。</strong> 在一个姿态附近，把肩近似成惯量为 I、黏性阻尼为 b 的单轴，假设重力已补偿、肘近似固定。令 e 为目标角减实际角。对于静止目标，小扰动满足 I e″ + (b + Kd)e′ + Kp e = 0，这里的导数是对实际时间求的。选自然频率 ωₙ 来定响应快慢，选阻尼比 ζ 来定振荡衰减，比较二阶系统的系数可得：</p>
+<pre><code class="language-text">Kp = I ωₙ²
+Kd = 2 ζ I ωₙ − b</code></pre>
+<p>在 A 姿态，用 MuJoCo 求出的质量矩阵肩部对角元素为 0.01899 kg·m²，模型给肩的黏性阻尼为 0.02 N·m·s/rad。示范取 ωₙ = 41 rad/s、ζ = 1，得到肩 Kp ≈ 31.92、Kd ≈ 1.54。这能解释脚本中 32 和 1.4 的量级。两关节实际会耦合，换姿态时惯量也会变，下一步用完整模型检验。<a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/11-4-motion-control-with-torque-or-force-inputs-part-1-of-3/">单关节力矩控制与阻尼</a></p>
+</details>
 <details><summary>动手核对第 1 秒的目标值</summary>
 <pre><code class="language-bash">python - &lt;&lt;'PY'
 import numpy as np
@@ -119,6 +169,21 @@ print("肩、肘目标角速度 (rad/s)", dq.round(4))
 print("TCP 速度 (m/s)", (jacobian(q) @ dq).round(5))
 PY</code></pre>
 <p>最后一行应为 (0.09375, 0) m/s，屏幕上的 −0. 表示舍入后的零。它用算出的两个关节的目标角速度，反过来核对 TCP 的运动方向和速度。</p></details>
+<h3 id="step-response">小角度阶跃实验：只改肩的 Kd，什么时候停稳？</h3>
+<p><strong>先预测。</strong> 把肩从静止的 0° 指向 3°，哪种 Kd 会让它冲过目标？如果一直增大 Kd，是否一定更早停稳？为观察制动效果，这次在 t = 0 直接把肩目标角切换到 3° 并保持。目标角速度取 0，速度反馈直接抑制实际转动。肘目标固定在 90°，仍由自己的电机闭环保持。</p>
+<p><strong>操作。</strong> 在已激活主实验 <code>.venv</code> 的项目目录运行。每组都从相同静止姿态开始，肩 Kp 固定为 32，肘 Kp/Kd 固定为 20/0.7；只改肩 Kd。使用同一模型、重力补偿、±3 N·m 限幅和 2 ms 步长。整段记录 1 秒，共 501 个时间点。</p>
+<pre><code class="language-bash">python step_response.py --csv step-response.csv --svg step-response.svg
+open step-response.svg</code></pre>
+<p><strong>读图。</strong> 目标角是 3°。曲线超过目标的最大角度除以阶跃幅度 3°，就是百分比超调。这里把稳定定义为进入目标的 ±2% 误差带，也就是 2.94°～3.06°，且到本次记录结束都留在带内。沿时间轴找<strong>最后一次在带外之后的第一个采样点</strong>，即可读出稳定时间。如果记录结束时仍在带外，结果记为观察期内未稳定。</p>
+<figure class="response-figure"><a href="figures/step-response.svg"><img src="figures/step-response.svg" alt="肩关节从0°到3°的三条响应。Kd=0.40出现明显超调和振荡，1.40最快稳定，3.00缓慢逼近目标。"></a><figcaption>圆点标出每条曲线进入容差带后持续留在带内的时刻。默认图放大前 0.5 秒，稳定时间用完整 1 秒计算。点击图可放大。</figcaption></figure>
+<div class="tablewrap"><table><thead><tr><th>肩 Kd（N·m·s/rad）</th><th>超调</th><th>2% 稳定时间</th><th>观察</th></tr></thead><tbody>
+<tr><td>0.40</td><td>40.84%</td><td>0.336 s</td><td>越过 3° 后来回摆动</td></tr>
+<tr><td>1.40（主实验值）</td><td>0.01%</td><td>0.122 s</td><td>超调很小，三组中最早停稳</td></tr>
+<tr><td>3.00</td><td>0.00%</td><td>0.352 s</td><td>缓慢逼近，进入误差带较晚</td></tr>
+</tbody></table></div>
+<p>三组肩电机峰值命令都约为 2.30 N·m，两台电机全程均未触及限幅。对这个姿态的 3° 指令，从 0.40 调到 1.40 同时减小了超调和稳定时间；继续调到 3.00，稳定时间反而延长。<strong>自己验证一次。</strong> 保留基线，在下面的命令里改一个 Kd，先猜哪条曲线最早稳定，再打开自己生成的图并和终端结果核对。</p>
+<pre><code class="language-bash">python step_response.py --kd 0.6 1.4 2.0 --svg my-step.svg
+open my-step.svg</code></pre>
 <h3>换个起点，同样向右 10 cm 还能到吗？</h3>
 <p>这是独立的可达性练习。上面的主实验始终从 A 出发。现在只在图上把机械臂摆成第 2 节的另一组姿态，肩 30°、肘 60°。正运动学给出新起点 C ≈ (25.98, 35.00) cm，向右 10 cm 的新目标 D ≈ (35.98, 35.00) cm。先猜 D 是否在手臂能够到达的范围内，再看图。</p>
 <figure><img src="figures/reachability.svg" alt="同一肩关节为圆心，50 cm 为最大伸展半径。主实验的 A、B 都在外边界以内，另一条路径的 D 稍微越过边界。"><figcaption>两条水平线一样长，起点不同。D 到肩约 50.196 cm，超出两杆伸直的 50 cm 约 1.96 mm。</figcaption></figure>

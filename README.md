@@ -26,6 +26,13 @@ python arm_lab.py --mode line --csv line.csv
 python arm_lab.py --mode joint --csv joint.csv
 ```
 
+第 4 节还可以单独做肩关节 0° → 3° 的阶跃实验。下面的命令比较三组肩部 Kd，输出超调率、2% 稳定时间及响应曲线。
+
+```bash
+python step_response.py --csv step-response.csv --svg step-response.svg
+open step-response.svg
+```
+
 在 macOS 上使用 `mjpython` 打开动画。青线标出目标线段，红点表示夹爪中心。
 
 ```bash
